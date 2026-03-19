@@ -1,0 +1,9 @@
+{
+  "name": "restaurant-bi-dashboard",
+  "version": "1.0.0",
+  "description": "长安亭院火锅经营数据分析平台",
+  "scripts": {
+    "start": "npx serve"
+  },
+  "dependencies": {}
+}

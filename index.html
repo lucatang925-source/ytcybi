@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>长安亭院火锅 - 经营数据分析平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #f59e0b;
+            --primary-dark: #d97706;
+            --secondary: #6366f1;
+            --success: #10b981;
+            --warning: #f97316;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        
+        .dashboard { display: flex; min-height: 100vh; }
+        
+        /* 侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+        
+        .logo {
+            display: flex; align-items: center; gap: 12px;
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .logo-icon {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--danger) 100%);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        
+        .logo-text { font-size: 16px; font-weight: 600; }
+        .logo-sub { font-size: 12px; color: var(--text-secondary); }
+        
+        /* 导航板块 */
+        .nav-section {
+            margin: 16px 0;
+            padding: 0 12px;
+        }
+        
+        .nav-header {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .nav-header-icon {
+            width: 20px; height: 20px;
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+        }
+        
+        .nav-header-icon.visual { background: var(--info); }
+        .nav-header-icon.business { background: var(--success); }
+        .nav-header-icon.check { background: var(--warning); }
+        .nav-header-icon.payment { background: var(--secondary); }
+        
+        .nav-menu { list-style: none; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px 10px 16px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 8px;
+            margin: 2px 0;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover {
+            background: rgba(245, 158, 11, 0.08);
+            color: var(--primary);
+        }
+        
+        .nav-item.active {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+        
+        .nav-badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .nav-badge.warning {
+            background: var(--warning);
+        }
+        
+        .nav-badge.success {
+            background: var(--success);
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        /* 顶部栏 */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .page-title {
+            font-size: 20px; font-weight: 600;
+            display: flex; align-items: center; gap: 10px;
+        }
+        
+        .page-title::before {
+            content: '';
+            width: 4px; height: 24px;
+            background: linear-gradient(180deg, var(--primary), var(--danger));
+            border-radius: 2px;
+        }
+        
+        .header-actions {
+            display: flex; align-items: center; gap: 12px;
+        }
+        
+        /* 时间筛选栏 */
+        .filter-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        
+        .filter-group { display: flex; flex-direction: column; gap: 6px; }
+        .filter-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+        
+        .filter-select, .filter-input {
+            padding: 10px 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--bg-hover);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--danger) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .btn-secondary:hover { background: #475569; }
+        
+        /* 数据概览卡片区 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        
+        .stat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+        }
+        
+        .stat-card.primary::before { background: linear-gradient(90deg, var(--primary), var(--danger)); }
+        .stat-card.success::before { background: linear-gradient(90deg, var(--success), #34d399); }
+        .stat-card.info::before { background: linear-gradient(90deg, var(--info), #60a5fa); }
+        .stat-card.warning::before { background: linear-gradient(90deg, var(--warning), #fbbf24); }
+        
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .stat-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        
+        .stat-trend {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .trend-up {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+        
+        .trend-down {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+        
+        /* 图表区域 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+        
+        /* 数据表格 */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .table-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .data-table-container {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        
+        .data-table th {
+            text-align: left;
+            padding: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            white-space: nowrap;
+        }
+        
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+        
+        .data-table tr:hover { background: rgba(245, 158, 11, 0.05); }
+        
+        .amount-positive { color: var(--success); }
+        .amount-negative { color: var(--danger); }
+        
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        
+        .tag-warning { background: rgba(249, 115, 22, 0.2); color: var(--warning); }
+        .tag-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .tag-success { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .page-btn {
+            padding: 6px 12px;
+            background: var(--bg-hover);
+            border: none;
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .page-btn:hover:not(:disabled) { background: #475569; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-btn.active { background: var(--primary); color: white; }
+        
+        /* 指标卡片网格 */
+        .indicator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .indicator-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .indicator-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .indicator-card.active {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--primary);
+        }
+        
+        .indicator-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .indicator-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .indicator-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+        
+        /* 加载状态 */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: var(--text-secondary);
+            gap: 8px;
+        }
+        
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* 响应式 */
+        @media (max-width: 1400px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 1024px) {
+            .sidebar { width: 60px; }
+            .sidebar .logo-text, .sidebar .logo-sub, .sidebar .nav-header span, .sidebar .nav-item span { display: none; }
+            .main-content { margin-left: 60px; }
+        }
+        
+        /* 隐藏/显示 */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">🍲</div>
+                <div>
+                    <div class="logo-text">长安亭院火锅</div>
+                    <div class="logo-sub">经营数据分析</div>
+                </div>
+            </div>
+            
+            <!-- 板块1: 数据可视化 -->
+            <div class="nav-section">
+                <div class="nav-header">
+                    <span class="nav-header-icon visual">📊</span>
+                    <span>数据可视化</span>
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item active" onclick="switchSection('overview', this)">
+                        <span>📈</span> <span>经营概览</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('trend', this)">
+                        <span>📉</span> <span>趋势分析</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('dishes', this)">
+                        <span>🍽️</span> <span>菜品分析</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- 板块2: 经营 -->
+            <div class="nav-section">
+                <div class="nav-header">
+                    <span class="nav-header-icon business">💰</span>
+                    <span>经营指标</span>
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item" onclick="switchSection('business-overview', this)">
+                        <span>💵</span> <span>营收概览</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('business-table', this)">
+                        <span>🪑</span> <span>桌台分析</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('business-customer', this)">
+                        <span>👥</span> <span>客流分析</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- 板块3: 检查 -->
+            <div class="nav-section">
+                <div class="nav-header">
+                    <span class="nav-header-icon check">🔍</span>
+                    <span>检查指标</span>
+                    <span class="nav-badge" id="checkBadge">0</span>
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item" onclick="switchSection('check-discount', this)">
+                        <span>🎫</span> <span>优惠异常</span>
+                        <span class="nav-badge warning" id="discountBadge">0</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('check-time', this)">
+                        <span>⏱️</span> <span>时长异常</span>
+                        <span class="nav-badge warning" id="timeBadge">0</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('check-sensitive', this)">
+                        <span>⚠️</span> <span>敏感操作</span>
+                        <span class="nav-badge" id="sensitiveBadge">0</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('check-all', this)">
+                        <span>📋</span> <span>全部异常</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- 板块4: 收款 -->
+            <div class="nav-section">
+                <div class="nav-header">
+                    <span class="nav-header-icon payment">💳</span>
+                    <span>收款指标</span>
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item" onclick="switchSection('payment-channel', this)">
+                        <span>📱</span> <span>收款渠道</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('payment-fee', this)">
+                        <span>💸</span> <span>手续费</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('payment-voucher', this)">
+                        <span>🎟️</span> <span>券核销</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- 系统功能 -->
+            <div class="nav-section">
+                <div class="nav-header">
+                    <span>⚙️</span>
+                    <span>系统</span>
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item" onclick="refreshData()">
+                        <span>🔄</span> <span>刷新数据</span>
+                    </li>
+                    <li class="nav-item" onclick="exportData()">
+                        <span>📥</span> <span>导出报表</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- 主内容 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <div class="header">
+                <h1 class="page-title" id="pageTitle">经营概览</h1>
+                <div class="header-actions">
+                    <span style="font-size: 12px; color: var(--text-secondary);">最后更新: <span id="lastUpdate">--</span></span>
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 12px; background: var(--bg-card); border-radius: 6px;">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite;"></span>
+                        <span>数据正常</span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="exportData()">📥 导出</button>
+                </div>
+            </div>
+
+            <!-- 时间筛选栏 -->
+            <div class="filter-bar">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">开始日期</label>
+                        <input type="date" class="filter-input" id="startDate">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">结束日期</label>
+                        <input type="date" class="filter-input" id="endDate">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">对比方式</label>
+                        <select class="filter-select" id="compareType">
+                            <option value="none">不对比</option>
+                            <option value="day">日环比</option>
+                            <option value="week">周环比</option>
+                            <option value="month">月环比</option>
+                            <option value="custom">自定义环比</option>
+                        </select>
+                    </div>
+                    <div class="filter-group" id="customCompareGroup" style="display: none;">
+                        <label class="filter-label">对比日期</label>
+                        <input type="date" class="filter-input" id="compareDate">
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn btn-primary" onclick="applyFilters()">
+                            <span>🔍</span> 查询
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块1: 数据可视化 - 经营概览 -->
+            <div id="section-overview" class="section-content">
+                <!-- 核心指标卡片区 -->
+                <div class="stats-grid">
+                    <div class="stat-card primary">
+                        <div class="stat-label">💰 折前营业额</div>
+                        <div class="stat-value" id="totalRevenue">--</div>
+                        <div class="stat-sub">
+                            <span>折后: <strong id="actualRevenue">--</strong></span>
+                            <span class="stat-trend trend-up" id="revenueTrend">+12.5%</span>
+                        </div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-label">📋 订单数</div>
+                        <div class="stat-value" id="totalOrders">--</div>
+                        <div class="stat-sub">
+                            <span>有效: <strong id="validOrders">--</strong></span>
+                            <span class="stat-trend trend-up" id="orderTrend">+8.3%</span>
+                        </div>
+                    </div>
+                    <div class="stat-card info">
+                        <div class="stat-label">🍽️ 菜品销量</div>
+                        <div class="stat-value" id="totalDishes">--</div>
+                        <div class="stat-sub">
+                            <span>均单: <strong id="avgDishes">--</strong></span>
+                        </div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-label">👥 用餐人数</div>
+                        <div class="stat-value" id="totalPeople">--</div>
+                        <div class="stat-sub">
+                            <span>人均: <strong id="avgPeople">--</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图表区 -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>📈 营收趋势</span>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 11px;">折前</button>
+                                <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 11px;">折后</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">🍽️ 菜品销售TOP10</div>
+                        <div class="chart-container">
+                            <canvas id="dishChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据表格 -->
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">📋 订单明细</div>
+                        <div class="table-actions">
+                            <button class="btn btn-secondary" onclick="refreshData()">🔄 刷新</button>
+                            <button class="btn btn-primary" onclick="exportTable()">📥 导出</button>
+                        </div>
+                    </div>
+                    <div class="data-table-container" id="orderTableContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                    <div class="pagination" id="pagination"></div>
+                </div>
+            </div>
+
+            <!-- 板块2: 经营 - 营收概览 -->
+            <div id="section-business-overview" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showIndicatorDetail('折前营业额')">
+                        <div class="indicator-label">💰 折前营业额</div>
+                        <div class="indicator-value" id="bizRevenue">--</div>
+                        <div class="indicator-sub">订单明细汇总</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折后营业额')">
+                        <div class="indicator-label">💵 折后营业额</div>
+                        <div class="indicator-value" id="bizActualRevenue">--</div>
+                        <div class="indicator-sub">实际收入</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折扣率')">
+                        <div class="indicator-label">📊 折扣率</div>
+                        <div class="indicator-value" id="bizDiscountRate">--</div>
+                        <div class="indicator-sub">优惠占比</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('营业天数')">
+                        <div class="indicator-label">📅 营业天数</div>
+                        <div class="indicator-value" id="bizDays">--</div>
+                        <div class="indicator-sub">有订单的天数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('消费桌数')">
+                        <div class="indicator-label">🪑 消费桌数</div>
+                        <div class="indicator-value" id="bizTables">--</div>
+                        <div class="indicator-sub">unique桌台</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('用餐人数')">
+                        <div class="indicator-label">👥 用餐人数</div>
+                        <div class="indicator-value" id="bizPeople">--</div>
+                        <div class="indicator-sub">总客流</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折前人均')">
+                        <div class="indicator-label">🧑‍🤝‍🧑 折前人均</div>
+                        <div class="indicator-value" id="bizAvgPerPerson">--</div>
+                        <div class="indicator-sub">营业额/人数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折后人均')">
+                        <div class="indicator-label">👫 折后人均</div>
+                        <div class="indicator-value" id="bizActualPerPerson">--</div>
+                        <div class="indicator-sub">实际收入/人数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折前单均')">
+                        <div class="indicator-label">📋 折前单均</div>
+                        <div class="indicator-value" id="bizAvgPerOrder">--</div>
+                        <div class="indicator-sub">营业额/订单数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('折后单均')">
+                        <div class="indicator-label">📄 折后单均</div>
+                        <div class="indicator-value" id="bizActualPerOrder">--</div>
+                        <div class="indicator-sub">实际收入/订单数</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">📈 营收趋势对比</div>
+                        <div class="chart-container">
+                            <canvas id="businessTrendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">🥧 收入构成</div>
+                        <div class="chart-container">
+                            <canvas id="revenuePieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块2: 经营 - 桌台分析 -->
+            <div id="section-business-table" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showIndicatorDetail('翻台率')">
+                        <div class="indicator-label">🔄 翻台率</div>
+                        <div class="indicator-value" id="tableTurnover">--</div>
+                        <div class="indicator-sub">订单数/桌台数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showIndicatorDetail('开台率')">
+                        <div class="indicator-label">🪑 开台率</div>
+                        <div class="indicator-value" id="tableOpenRate">--</div>
+                        <div class="indicator-sub">使用桌台/总桌台</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">🪑 桌台使用情况</div>
+                    </div>
+                    <div class="data-table-container" id="tableUsageContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块2: 经营 - 菜品分析 -->
+            <div id="section-dishes" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showIndicatorDetail('菜品销售分析')">
+                        <div class="indicator-label">🍽️ TOP10菜品</div>
+                        <div class="indicator-value" id="topDishCount">10</div>
+                        <div class="indicator-sub">销量排名</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">🍽️ 菜品销售TOP10</div>
+                    </div>
+                    <div class="data-table-container" id="topDishContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块3: 检查 - 优惠异常 -->
+            <div id="section-check-discount" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showCheckDetail('8折以下订单')">
+                        <div class="indicator-label">🎫 8折以下订单</div>
+                        <div class="indicator-value" id="checkDiscount80">--</div>
+                        <div class="indicator-sub">折扣率<80%</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('0元订单')">
+                        <div class="indicator-label">🆓 0元订单</div>
+                        <div class="indicator-value" id="checkZeroOrder">--</div>
+                        <div class="indicator-sub">实付金额为0</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('双重优惠')">
+                        <div class="indicator-label">🎁 双重优惠</div>
+                        <div class="indicator-value" id="checkDoubleDiscount">--</div>
+                        <div class="indicator-sub">团购+现金优惠</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">🎫 优惠异常订单列表</div>
+                    </div>
+                    <div class="data-table-container" id="discountCheckContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块3: 检查 - 时长异常 -->
+            <div id="section-check-time" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showCheckDetail('用餐时长<0.5h')">
+                        <div class="indicator-label">⚡ 超短时长</div>
+                        <div class="indicator-value" id="checkShortTime">--</div>
+                        <div class="indicator-sub">用餐<0.5小时</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('用餐时长>5h')">
+                        <div class="indicator-label">🐌 超长时间</div>
+                        <div class="indicator-value" id="checkLongTime">--</div>
+                        <div class="indicator-sub">用餐>5小时</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">⏱️ 时长异常订单列表</div>
+                    </div>
+                    <div class="data-table-container" id="timeCheckContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块3: 检查 - 敏感操作 -->
+            <div id="section-check-sensitive" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showCheckDetail('赠菜比例≥20%')">
+                        <div class="indicator-label">🎁 高比例赠菜</div>
+                        <div class="indicator-value" id="checkGift20">--</div>
+                        <div class="indicator-sub">赠菜金额≥20%</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('退菜金额≥100元')">
+                        <div class="indicator-label">↩️ 大额退菜</div>
+                        <div class="indicator-value" id="checkReturn100">--</div>
+                        <div class="indicator-sub">退菜≥100元</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('赠菜金额')">
+                        <div class="indicator-label">🆓 赠菜金额</div>
+                        <div class="indicator-value" id="checkGiftAmount">--</div>
+                        <div class="indicator-sub">敏感操作-赠菜</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('反结账')">
+                        <div class="indicator-label">🔄 反结账</div>
+                        <div class="indicator-value" id="checkAntiCheckout">--</div>
+                        <div class="indicator-sub">反结账订单</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('免单')">
+                        <div class="indicator-label">🆓 免单</div>
+                        <div class="indicator-value" id="checkFree">--</div>
+                        <div class="indicator-sub">免单订单</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('退款金额≥100元')">
+                        <div class="indicator-label">💸 大额退款</div>
+                        <div class="indicator-value" id="checkRefund100">--</div>
+                        <div class="indicator-sub">退款≥100元</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('现金≥500元')">
+                        <div class="indicator-label">💵 大额现金</div>
+                        <div class="indicator-value" id="checkCash500">--</div>
+                        <div class="indicator-sub">现金支付≥500</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('撤单量')">
+                        <div class="indicator-label">❌ 撤单量</div>
+                        <div class="indicator-value" id="checkCancel">--</div>
+                        <div class="indicator-sub">已撤单数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('退单量')">
+                        <div class="indicator-label">↩️ 退单量</div>
+                        <div class="indicator-value" id="checkReturnOrder">--</div>
+                        <div class="indicator-sub">已退单数</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('手动打折')">
+                        <div class="indicator-label">🏷️ 手动打折</div>
+                        <div class="indicator-value" id="checkManualDiscount">--</div>
+                        <div class="indicator-sub">敏感操作-打折</div>
+                    </div>
+                    <div class="indicator-card" onclick="showCheckDetail('手动减免')">
+                        <div class="indicator-label">➖ 手动减免</div>
+                        <div class="indicator-value" id="checkManualReduce">--</div>
+                        <div class="indicator-sub">敏感操作-减免</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">⚠️ 敏感操作明细</div>
+                    </div>
+                    <div class="data-table-container" id="sensitiveContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块4: 收款 - 收款渠道 -->
+            <div id="section-payment-channel" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showPaymentDetail('微信支付')">
+                        <div class="indicator-label">💚 微信支付</div>
+                        <div class="indicator-value" id="payWechat">--</div>
+                        <div class="indicator-sub">笔数/金额</div>
+                    </div>
+                    <div class="indicator-card" onclick="showPaymentDetail('支付宝')">
+                        <div class="indicator-label">💙 支付宝</div>
+                        <div class="indicator-value" id="payAlipay">--</div>
+                        <div class="indicator-sub">笔数/金额</div>
+                    </div>
+                    <div class="indicator-card" onclick="showPaymentDetail('现金')">
+                        <div class="indicator-label">💵 现金</div>
+                        <div class="indicator-value" id="payCash">--</div>
+                        <div class="indicator-sub">笔数/金额</div>
+                    </div>
+                    <div class="indicator-card" onclick="showPaymentDetail('银行卡')">
+                        <div class="indicator-label">💳 银行卡</div>
+                        <div class="indicator-value" id="payCard">--</div>
+                        <div class="indicator-sub">笔数/金额</div>
+                    </div>
+                    <div class="indicator-card" onclick="showPaymentDetail('团购券')">
+                        <div class="indicator-label">🎟️ 团购券</div>
+                        <div class="indicator-value" id="payGroup">--</div>
+                        <div class="indicator-sub">核销数量</div>
+                    </div>
+                    <div class="indicator-card" onclick="showPaymentDetail('代金券')">
+                        <div class="indicator-label">🎫 代金券</div>
+                        <div class="indicator-value" id="payVoucher">--</div>
+                        <div class="indicator-sub">核销数量</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">📊 收款渠道占比</div>
+                        <div class="chart-container">
+                            <canvas id="paymentPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">📈 收款趋势</div>
+                        <div class="chart-container">
+                            <canvas id="paymentTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 板块4: 收款 - 手续费 -->
+            <div id="section-payment-fee" class="section-content hidden">
+                <div class="indicator-grid">
+                    <div class="indicator-card" onclick="showFeeDetail('总手续费')">
+                        <div class="indicator-label">💸 总手续费</div>
+                        <div class="indicator-value" id="feeTotal">--</div>
+                        <div class="indicator-sub">所有渠道合计</div>
+                    </div>
+                    <div class="indicator-card" onclick="showFeeDetail('微信手续费')">
+                        <div class="indicator-label">💚 微信手续费</div>
+                        <div class="indicator-value" id="feeWechat">--</div>
+                        <div class="indicator-sub">费率0.6%</div>
+                    </div>
+                    <div class="indicator-card" onclick="showFeeDetail('支付宝手续费')">
+                        <div class="indicator-label">💙 支付宝手续费</div>
+                        <div class="indicator-value" id="feeAlipay">--</div>
+                        <div class="indicator-sub">费率0.6%</div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="chart-title">💸 手续费明细</div>
+                    </div>
+                    <div class="data-table-container" id="feeContainer">
+                        <div class="loading"><span class="spinner"></span> 加载中...</div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // API基础配置
+        const API_BASE = 'http://127.0.0.1:5001';
+
+        // 全局状态
+        let currentSection = 'overview';
+        let currentPage = 1;
+        let charts = {};
+        let useMockData = false;  // 是否使用模拟数据
+
+        // 模拟数据
+        const mockData = {
+            overview: {
+                totalRevenue: 158600,
+                actualRevenue: 142740,
+                totalOrders: 486,
+                validOrders: 468,
+                totalDishes: 3254,
+                avgDishes: '6.7',
+                totalPeople: 1286,
+                avgPeople: '2.6',
+                trend: Array.from({length: 30}, (_, i) => {
+                    const date = new Date();
+                    date.setDate(date.getDate() - (29 - i));
+                    return {
+                        date: date.toISOString().split('T')[0].slice(5),
+                        totalRevenue: 4000 + Math.random() * 3000,
+                        actualRevenue: 3500 + Math.random() * 2500
+                    };
+                }),
+                topDishes: [
+                    { name: '招牌麻辣锅底', quantity: 486 },
+                    { name: '精品肥牛卷', quantity: 423 },
+                    { name: '手工虾滑', quantity: 398 },
+                    { name: '鲜毛肚', quantity: 356 },
+                    { name: '嫩牛肉', quantity: 312 },
+                    { name: '鸭肠', quantity: 298 },
+                    { name: '黄喉', quantity: 276 },
+                    { name: '脑花', quantity: 245 },
+                    { name: '宽粉', quantity: 234 },
+                    { name: '豆皮', quantity: 198 }
+                ],
+                orders: Array.from({length: 10}, (_, i) => ({
+                    orderNo: 'DD' + (20240320001 + i),
+                    date: '2024-03-20',
+                    table: 'A' + (1 + Math.floor(Math.random() * 20)),
+                    people: 2 + Math.floor(Math.random() * 6),
+                    totalAmount: (200 + Math.random() * 400).toFixed(2),
+                    discount: (20 + Math.random() * 80).toFixed(2),
+                    actual: (180 + Math.random() * 350).toFixed(2),
+                    status: '已完成'
+                }))
+            },
+            business: {
+                revenue: 158600,
+                actualRevenue: 142740,
+                discountRate: '10.0%',
+                days: 30,
+                tables: 28,
+                people: 1286,
+                avgPerPerson: 123.3,
+                actualPerPerson: 111.0,
+                avgPerOrder: 326.3,
+                actualPerOrder: 293.7
+            },
+            table: {
+                turnover: '17.4',
+                openRate: '93.3%'
+            },
+            check: {
+                discount80: 12,
+                zeroOrder: 3,
+                doubleDiscount: 8,
+                shortTime: 15,
+                longTime: 5,
+                gift20: 6,
+                return100: 2,
+                giftAmount: 2450,
+                antiCheckout: 1,
+                free: 2,
+                refund100: 1,
+                cash500: 8,
+                cancel: 4,
+                returnOrder: 6,
+                manualDiscount: 12,
+                manualReduce: 8
+            },
+            payment: {
+                wechat: '286笔/¥82,450',
+                alipay: '124笔/¥38,620',
+                cash: '48笔/¥15,800',
+                card: '18笔/¥8,200',
+                group: '156张',
+                voucher: '89张'
+            },
+            fee: {
+                total: '¥726.42',
+                wechat: '¥494.70',
+                alipay: '¥231.72'
+            }
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initDateFilters();
+            loadOverviewData();
+
+            // 对比方式切换
+            document.getElementById('compareType').addEventListener('change', function() {
+                const customGroup = document.getElementById('customCompareGroup');
+                customGroup.style.display = this.value === 'custom' ? 'block' : 'none';
+            });
+
+            // 显示数据模式提示
+            updateDataStatus();
+        });
+
+        // 更新数据状态显示
+        function updateDataStatus() {
+            const statusEl = document.querySelector('.header-actions div:last-child');
+            if (useMockData) {
+                statusEl.innerHTML = '<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--warning); animation: pulse 2s infinite;"></span><span>模拟数据</span>';
+            }
+        }
+        
+        // 初始化日期筛选
+        function initDateFilters() {
+            const today = new Date();
+            const thirtyDaysAgo = new Date(today - 30 * 24 * 60 * 60 * 1000);
+            document.getElementById('endDate').value = formatDate(today);
+            document.getElementById('startDate').value = formatDate(thirtyDaysAgo);
+        }
+        
+        function formatDate(date) {
+            return date.toISOString().split('T')[0];
+        }
+        
+        // 切换板块
+        function switchSection(section, element) {
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            // 隐藏所有内容
+            document.querySelectorAll('.section-content').forEach(el => el.classList.add('hidden'));
+            
+            // 显示当前板块
+            const sectionId = 'section-' + section;
+            const sectionEl = document.getElementById(sectionId);
+            if (sectionEl) {
+                sectionEl.classList.remove('hidden');
+            }
+            
+            // 更新标题
+            const titles = {
+                'overview': '经营概览',
+                'trend': '趋势分析',
+                'dishes': '菜品分析',
+                'business-overview': '营收概览',
+                'business-table': '桌台分析',
+                'business-customer': '客流分析',
+                'check-discount': '优惠异常',
+                'check-time': '时长异常',
+                'check-sensitive': '敏感操作',
+                'check-all': '全部异常',
+                'payment-channel': '收款渠道',
+                'payment-fee': '手续费',
+                'payment-voucher': '券核销'
+            };
+            document.getElementById('pageTitle').textContent = titles[section] || '经营分析';
+            
+            currentSection = section;
+            
+            // 加载对应数据
+            loadSectionData(section);
+        }
+        
+        // 加载板块数据
+        function loadSectionData(section) {
+            switch(section) {
+                case 'overview':
+                    loadOverviewData();
+                    break;
+                case 'business-overview':
+                    loadBusinessOverviewData();
+                    break;
+                case 'business-table':
+                    loadBusinessTableData();
+                    break;
+                case 'dishes':
+                    loadDishesData();
+                    break;
+                case 'check-discount':
+                    loadCheckDiscountData();
+                    break;
+                case 'check-time':
+                    loadCheckTimeData();
+                    break;
+                case 'check-sensitive':
+                    loadCheckSensitiveData();
+                    break;
+                case 'payment-channel':
+                    loadPaymentChannelData();
+                    break;
+                case 'payment-fee':
+                    loadPaymentFeeData();
+                    break;
+            }
+        }
+        
+        // 获取日期参数
+        function getDateParams() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            return `start_date=${startDate}&end_date=${endDate}`;
+        }
+
+        // 加载概览数据
+        async function loadOverviewData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/dashboard/overview?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    updateOverviewCards(result.data);
+                    renderRevenueChart(result.data.trend);
+                    renderDishChart(result.data.topDishes);
+                    renderOrderTable(result.data.recentOrders || []);
+                    updateLastUpdateTime();
+                } else {
+                    throw new Error(result.error || '数据加载失败');
+                }
+            } catch (error) {
+                console.warn('API连接失败，使用模拟数据:', error);
+                useMockData = true;
+                updateDataStatus();
+
+                // 使用模拟数据
+                updateOverviewCards(mockData.overview);
+                renderRevenueChart(mockData.overview.trend);
+                renderDishChart(mockData.overview.topDishes);
+                renderOrderTable(mockData.overview.orders);
+                updateLastUpdateTime();
+            }
+        }
+
+        // 更新最后更新时间
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleString('zh-CN');
+        }
+        
+        // 更新概览卡片
+        function updateOverviewCards(data) {
+            document.getElementById('totalRevenue').textContent = '¥' + formatNumber(data.totalRevenue);
+            document.getElementById('actualRevenue').textContent = '¥' + formatNumber(data.actualRevenue);
+            document.getElementById('totalOrders').textContent = formatNumber(data.totalOrders);
+            document.getElementById('validOrders').textContent = formatNumber(data.validOrders);
+            document.getElementById('totalDishes').textContent = formatNumber(data.totalDishes);
+            document.getElementById('avgDishes').textContent = data.avgDishes;
+            document.getElementById('totalPeople').textContent = formatNumber(data.totalPeople);
+            document.getElementById('avgPeople').textContent = data.avgPeople;
+        }
+        
+        // 渲染营收趋势图
+        function renderRevenueChart(trendData) {
+            const ctx = document.getElementById('revenueChart');
+            if (!ctx) return;
+            
+            if (charts.revenue) charts.revenue.destroy();
+            
+            charts.revenue = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: trendData.map(d => d.date),
+                    datasets: [{
+                        label: '折前营收',
+                        data: trendData.map(d => d.totalRevenue),
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '折后营收',
+                        data: trendData.map(d => d.actualRevenue),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '¥' + (value / 1000).toFixed(0) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 渲染菜品图表
+        function renderDishChart(dishData) {
+            const ctx = document.getElementById('dishChart');
+            if (!ctx) return;
+            
+            if (charts.dish) charts.dish.destroy();
+            
+            charts.dish = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dishData.map(d => d.name.substring(0, 8)),
+                    datasets: [{
+                        label: '销量',
+                        data: dishData.map(d => d.quantity),
+                        backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+        
+        // 渲染订单表格
+        function renderOrderTable(orders) {
+            const container = document.getElementById('orderTableContainer');
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            let html = `<table class="data-table">
+                <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>日期</th>
+                        <th>桌台</th>
+                        <th>人数</th>
+                        <th>折前金额</th>
+                        <th>优惠</th>
+                        <th>实付</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+            
+            orders.forEach(order => {
+                html += `<tr>
+                    <td>${order.orderNo}</td>
+                    <td>${order.date}</td>
+                    <td>${order.table}</td>
+                    <td>${order.people}</td>
+                    <td class="amount-positive">¥${order.totalAmount}</td>
+                    <td class="amount-negative">-¥${order.discount}</td>
+                    <td><strong>¥${order.actual}</strong></td>
+                    <td><span class="tag tag-success">${order.status}</span></td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        // 格式化数字
+        function formatNumber(num) {
+            if (num === undefined || num === null) return '--';
+            return num.toLocaleString('zh-CN');
+        }
+        
+        // 应用筛选
+        function applyFilters() {
+            const filters = {
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value,
+                compareType: document.getElementById('compareType').value,
+                compareDate: document.getElementById('compareDate').value
+            };
+            
+            console.log('应用筛选:', filters);
+            loadSectionData(currentSection);
+        }
+        
+        // 刷新数据
+        function refreshData() {
+            loadSectionData(currentSection);
+        }
+        
+        // 导出数据
+        function exportData() {
+            alert('导出功能开发中...');
+        }
+        
+        // 导出表格
+        function exportTable() {
+            alert('导出表格功能开发中...');
+        }
+        
+        // 显示指标详情
+        function showIndicatorDetail(indicator) {
+            console.log('查看指标:', indicator);
+        }
+        
+        // 显示检查详情
+        function showCheckDetail(type) {
+            console.log('查看检查项:', type);
+        }
+        
+        // 显示支付详情
+        function showPaymentDetail(channel) {
+            console.log('查看支付渠道:', channel);
+        }
+        
+        // 显示手续费详情
+        function showFeeDetail(type) {
+            console.log('查看手续费:', type);
+        }
+        
+        // 加载营收概览数据
+        async function loadBusinessOverviewData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/business/overview?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('bizRevenue').textContent = '¥' + formatNumber(data.折前营业额);
+                    document.getElementById('bizActualRevenue').textContent = '¥' + formatNumber(data.折后营业额);
+                    document.getElementById('bizDiscountRate').textContent = data.折扣率 + '%';
+                    document.getElementById('bizDays').textContent = data.营业天数;
+                    document.getElementById('bizTables').textContent = data.消费桌数;
+                    document.getElementById('bizPeople').textContent = formatNumber(data.用餐人数);
+                    document.getElementById('bizAvgPerPerson').textContent = '¥' + data.折前人均;
+                    document.getElementById('bizActualPerPerson').textContent = '¥' + data.折后人均;
+                    document.getElementById('bizAvgPerOrder').textContent = '¥' + data.折前单均;
+                    document.getElementById('bizActualPerOrder').textContent = '¥' + data.折后单均;
+
+                    renderBusinessTrendChart();
+                    renderRevenuePieChart();
+                }
+            } catch (error) {
+                console.warn('营收概览API失败，使用模拟数据:', error);
+                const data = mockData.business;
+                document.getElementById('bizRevenue').textContent = '¥' + formatNumber(data.revenue);
+                document.getElementById('bizActualRevenue').textContent = '¥' + formatNumber(data.actualRevenue);
+                document.getElementById('bizDiscountRate').textContent = data.discountRate;
+                document.getElementById('bizDays').textContent = data.days;
+                document.getElementById('bizTables').textContent = data.tables;
+                document.getElementById('bizPeople').textContent = formatNumber(data.people);
+                document.getElementById('bizAvgPerPerson').textContent = '¥' + data.avgPerPerson;
+                document.getElementById('bizActualPerPerson').textContent = '¥' + data.actualPerPerson;
+                document.getElementById('bizAvgPerOrder').textContent = '¥' + data.avgPerOrder;
+                document.getElementById('bizActualPerOrder').textContent = '¥' + data.actualPerOrder;
+                renderBusinessTrendChart();
+                renderRevenuePieChart();
+            }
+        }
+
+        // 加载桌台数据 - 从API获取翻台率
+        async function loadBusinessTableData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/business/table?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    // 使用API返回的翻台率和开台率
+                    document.getElementById('tableTurnover').textContent = data.翻台率;
+                    document.getElementById('tableOpenRate').textContent = data.开台率 + '%';
+
+                    // 渲染桌台使用表格
+                    const container = document.getElementById('tableUsageContainer');
+                    if (data.tables && data.tables.length > 0) {
+                        container.innerHTML = `
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>桌台</th><th>订单数</th><th>营收</th><th>用餐人数</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${data.tables.map(t => `<tr>
+                                        <td>${t.tableName}</td>
+                                        <td>${t.orderCount}</td>
+                                        <td class="amount-positive">¥${formatNumber(t.amount)}</td>
+                                        <td>${t.people}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                    } else {
+                        container.innerHTML = '<div class="loading">暂无桌台数据</div>';
+                    }
+                }
+            } catch (error) {
+                console.warn('桌台API失败，使用模拟数据:', error);
+                const data = mockData.table;
+                document.getElementById('tableTurnover').textContent = data.turnover;
+                document.getElementById('tableOpenRate').textContent = data.openRate;
+
+                const container = document.getElementById('tableUsageContainer');
+                const tables = Array.from({length: 28}, (_, i) => ({
+                    name: 'A' + (i + 1),
+                    orders: Math.floor(Math.random() * 25) + 5,
+                    revenue: (Math.random() * 8000 + 2000).toFixed(2),
+                    avgTime: (Math.random() * 2 + 1).toFixed(1) + 'h'
+                })).sort((a, b) => b.revenue - a.revenue);
+
+                container.innerHTML = `
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>桌台</th><th>订单数</th><th>营收</th><th>平均用餐时长</th></tr>
+                        </thead>
+                        <tbody>
+                            ${tables.map(t => `<tr>
+                                <td>${t.name}</td>
+                                <td>${t.orders}</td>
+                                <td class="amount-positive">¥${t.revenue}</td>
+                                <td>${t.avgTime}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>`;
+            }
+        }
+
+        // 加载菜品数据
+        async function loadDishesData() {
+            const container = document.getElementById('topDishContainer');
+            const dishes = mockData.overview.topDishes.map((d, i) => ({
+                ...d,
+                revenue: (d.quantity * (15 + Math.random() * 35)).toFixed(2)
+            }));
+
+            container.innerHTML = `
+                <table class="data-table">
+                    <thead>
+                        <tr><th>排名</th><th>菜品名称</th><th>销量</th><th>销售额</th></tr>
+                    </thead>
+                    <tbody>
+                        ${dishes.map((d, i) => `<tr>
+                            <td><span class="tag ${i < 3 ? 'tag-warning' : 'tag-success'}">${i + 1}</span></td>
+                            <td>${d.name}</td>
+                            <td>${d.quantity}</td>
+                            <td class="amount-positive">¥${d.revenue}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>`;
+        }
+
+        // 加载优惠异常数据
+        async function loadCheckDiscountData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/check/discount?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('checkDiscount80').textContent = data.discount80 || 0;
+                    document.getElementById('checkZeroOrder').textContent = data.zeroOrders || 0;
+                    document.getElementById('checkDoubleDiscount').textContent = data.doubleDiscount || 0;
+
+                    const container = document.getElementById('discountCheckContainer');
+                    if (data.orders && data.orders.length > 0) {
+                        container.innerHTML = `
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>订单号</th><th>类型</th><th>折前金额</th><th>优惠金额</th><th>折扣率</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${data.orders.map(o => `<tr>
+                                        <td>${o.orderNo}</td>
+                                        <td><span class="tag tag-warning">${o.type}</span></td>
+                                        <td>¥${o.totalAmount}</td>
+                                        <td class="amount-negative">-¥${o.discount}</td>
+                                        <td>${o.discountRate}%</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                    } else {
+                        container.innerHTML = '<div class="loading">暂无异常数据</div>';
+                    }
+                }
+            } catch (error) {
+                console.warn('优惠异常API失败:', error);
+                useMockData = true;
+            }
+        }
+
+        // 加载时长异常数据
+        async function loadCheckTimeData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/check/time?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('checkShortTime').textContent = data.shortTimeCount || 0;
+                    document.getElementById('checkLongTime').textContent = data.longTimeCount || 0;
+
+                    const container = document.getElementById('timeCheckContainer');
+                    if (data.orders && data.orders.length > 0) {
+                        container.innerHTML = `
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>订单号</th><th>类型</th><th>开台时间</th><th>结账时间</th><th>用餐时长</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${data.orders.map(o => `<tr>
+                                        <td>${o.orderNo}</td>
+                                        <td><span class="tag ${o.type === '超短' ? 'tag-warning' : 'tag-danger'}">${o.type}</span></td>
+                                        <td>${o.startTime}</td>
+                                        <td>${o.endTime}</td>
+                                        <td>${o.duration}h</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                    } else {
+                        container.innerHTML = '<div class="loading">暂无异常数据</div>';
+                    }
+                }
+            } catch (error) {
+                console.warn('时长异常API失败:', error);
+            }
+        }
+
+        // 加载敏感操作数据
+        async function loadCheckSensitiveData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/check/sensitive?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('checkGift20').textContent = data.gift20Count || 0;
+                    document.getElementById('checkReturn100').textContent = data.return100Count || 0;
+                    document.getElementById('checkGiftAmount').textContent = '¥' + formatNumber(data.giftAmount || 0);
+                    document.getElementById('checkAntiCheckout').textContent = data.antiCheckoutCount || 0;
+                    document.getElementById('checkFree').textContent = data.freeCount || 0;
+                    document.getElementById('checkRefund100').textContent = data.refund100Count || 0;
+                    document.getElementById('checkCash500').textContent = data.cash500Count || 0;
+                    document.getElementById('checkCancel').textContent = data.cancelCount || 0;
+                    document.getElementById('checkReturnOrder').textContent = data.returnOrderCount || 0;
+                    document.getElementById('checkManualDiscount').textContent = data.manualDiscountCount || 0;
+                    document.getElementById('checkManualReduce').textContent = data.manualReduceCount || 0;
+
+                    const container = document.getElementById('sensitiveContainer');
+                    if (data.operations && data.operations.length > 0) {
+                        container.innerHTML = `
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>订单号</th><th>操作类型</th><th>金额</th><th>时间</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${data.operations.map(o => `<tr>
+                                        <td>${o.orderNo}</td>
+                                        <td><span class="tag tag-warning">${o.type}</span></td>
+                                        <td class="amount-negative">-¥${o.amount}</td>
+                                        <td>${o.time}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                    } else {
+                        container.innerHTML = '<div class="loading">暂无敏感操作数据</div>';
+                    }
+                }
+            } catch (error) {
+                console.warn('敏感操作API失败:', error);
+            }
+        }
+
+        // 加载收款渠道数据
+        async function loadPaymentChannelData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/payment/channel?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('payWechat').textContent = `${data.wechat?.count || 0}笔/¥${formatNumber(data.wechat?.amount || 0)}`;
+                    document.getElementById('payAlipay').textContent = `${data.alipay?.count || 0}笔/¥${formatNumber(data.alipay?.amount || 0)}`;
+                    document.getElementById('payCash').textContent = `${data.cash?.count || 0}笔/¥${formatNumber(data.cash?.amount || 0)}`;
+                    document.getElementById('payCard').textContent = `${data.card?.count || 0}笔/¥${formatNumber(data.card?.amount || 0)}`;
+                    document.getElementById('payGroup').textContent = `${data.group?.count || 0}张`;
+                    document.getElementById('payVoucher').textContent = `${data.voucher?.count || 0}张`;
+
+                    renderPaymentPieChart();
+                    renderPaymentTrendChart();
+                }
+            } catch (error) {
+                console.warn('收款渠道API失败:', error);
+                const data = mockData.payment;
+                document.getElementById('payWechat').textContent = data.wechat;
+                document.getElementById('payAlipay').textContent = data.alipay;
+                document.getElementById('payCash').textContent = data.cash;
+                document.getElementById('payCard').textContent = data.card;
+                document.getElementById('payGroup').textContent = data.group;
+                document.getElementById('payVoucher').textContent = data.voucher;
+                renderPaymentPieChart();
+                renderPaymentTrendChart();
+            }
+        }
+
+        // 加载手续费数据
+        async function loadPaymentFeeData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/payment/fee?${getDateParams()}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('feeTotal').textContent = '¥' + formatNumber(data.totalFee || 0);
+                    document.getElementById('feeWechat').textContent = '¥' + formatNumber(data.wechatFee || 0);
+                    document.getElementById('feeAlipay').textContent = '¥' + formatNumber(data.alipayFee || 0);
+
+                    const container = document.getElementById('feeContainer');
+                    if (data.details && data.details.length > 0) {
+                        container.innerHTML = `
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>日期</th><th>渠道</th><th>交易金额</th><th>费率</th><th>手续费</th></tr>
+                                </thead>
+                                <tbody>
+                                    ${data.details.map(d => `<tr>
+                                        <td>${d.date}</td>
+                                        <td>${d.channel}</td>
+                                        <td>¥${d.amount}</td>
+                                        <td>${d.rate}%</td>
+                                        <td class="amount-negative">-¥${d.fee}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>`;
+                    } else {
+                        container.innerHTML = '<div class="loading">暂无手续费数据</div>';
+                    }
+                }
+            } catch (error) {
+                console.warn('手续费API失败:', error);
+                const data = mockData.fee;
+                document.getElementById('feeTotal').textContent = data.total;
+                document.getElementById('feeWechat').textContent = data.wechat;
+                document.getElementById('feeAlipay').textContent = data.alipay;
+            }
+        }
+
+        // 渲染营收趋势对比图
+        function renderBusinessTrendChart() {
+            const ctx = document.getElementById('businessTrendChart');
+            if (!ctx) return;
+            if (charts.businessTrend) charts.businessTrend.destroy();
+
+            charts.businessTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: mockData.overview.trend.map(d => d.date),
+                    datasets: [{
+                        label: '折前营收',
+                        data: mockData.overview.trend.map(d => d.totalRevenue),
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '折后营收',
+                        data: mockData.overview.trend.map(d => d.actualRevenue),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { callback: v => '¥' + (v/1000).toFixed(0) + 'k' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染收入构成饼图
+        function renderRevenuePieChart() {
+            const ctx = document.getElementById('revenuePieChart');
+            if (!ctx) return;
+            if (charts.revenuePie) charts.revenuePie.destroy();
+
+            charts.revenuePie = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['菜品收入', '酒水收入', '服务费', '其他'],
+                    datasets: [{
+                        data: [65, 20, 10, 5],
+                        backgroundColor: ['#f59e0b', '#3b82f6', '#10b981', '#6366f1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        }
+
+        // 渲染收款渠道饼图
+        function renderPaymentPieChart() {
+            const ctx = document.getElementById('paymentPieChart');
+            if (!ctx) return;
+            if (charts.paymentPie) charts.paymentPie.destroy();
+
+            charts.paymentPie = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['微信支付', '支付宝', '现金', '银行卡', '团购券', '代金券'],
+                    datasets: [{
+                        data: [58, 27, 11, 4, 32, 18],
+                        backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#6366f1', '#f97316', '#ec4899']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // 渲染收款趋势图
+        function renderPaymentTrendChart() {
+            const ctx = document.getElementById('paymentTrendChart');
+            if (!ctx) return;
+            if (charts.paymentTrend) charts.paymentTrend.destroy();
+
+            charts.paymentTrend = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: mockData.overview.trend.slice(-7).map(d => d.date),
+                    datasets: [{
+                        label: '微信支付',
+                        data: Array.from({length: 7}, () => 2000 + Math.random() * 2000),
+                        backgroundColor: '#22c55e'
+                    }, {
+                        label: '支付宝',
+                        data: Array.from({length: 7}, () => 1000 + Math.random() * 1500),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { callback: v => '¥' + (v/1000).toFixed(0) + 'k' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 显示指标详情弹窗
+        function showIndicatorDetail(indicator) {
+            showModal('指标详情', `<p><strong>${indicator}</strong></p><p>当前值: 查看上方卡片数据</p><p>说明: 该指标反映门店经营情况</p>`);
+        }
+
+        // 显示检查详情
+        function showCheckDetail(type) {
+            showModal('异常详情', `<p><strong>${type}</strong></p><p>点击查看详细订单列表</p>`);
+        }
+
+        // 显示支付详情
+        function showPaymentDetail(channel) {
+            showModal('支付渠道详情', `<p><strong>${channel}</strong></p><p>笔数、金额、占比等详细信息</p>`);
+        }
+
+        // 显示手续费详情
+        function showFeeDetail(type) {
+            showModal('手续费详情', `<p><strong>${type}</strong></p><p>费率、金额、计算方式</p>`);
+        }
+
+        // 通用弹窗
+        function showModal(title, content) {
+            // 移除已有弹窗
+            const existing = document.getElementById('modal-overlay');
+            if (existing) existing.remove();
+
+            const modal = document.createElement('div');
+            modal.id = 'modal-overlay';
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1000;';
+            modal.innerHTML = `
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow:auto;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 style="margin:0;">${title}</h3>
+                        <button onclick="closeModal()" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:20px;">×</button>
+                    </div>
+                    <div style="color:var(--text-secondary);">${content}</div>
+                    <div style="margin-top:20px;text-align:right;">
+                        <button class="btn btn-primary" onclick="closeModal()">确定</button>
+                    </div>
+                </div>
+            `;
+            modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+            document.body.appendChild(modal);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-overlay');
+            if (modal) modal.remove();
+        }
+
+        // 导出数据
+        function exportData() {
+            const dataStr = JSON.stringify(mockData, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `经营数据_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showModal('导出成功', '<p>数据已导出为JSON文件</p>');
+        }
+
+        // 导出表格
+        function exportTable() {
+            exportData();
+        }
+    </script>
+</body>
+</html>
